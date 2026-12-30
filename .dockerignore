@@ -1,0 +1,14 @@
+.venv/
+venv/
+frontend/node_modules/
+frontend/dist/
+.git/
+.pytest_cache/
+__pycache__/
+*.pyc
+.env
+ai_model/dataset/raw/
+ai_model/dataset/splits/
+storage/originals/*
+storage/gradcam/*
+storage/reports/*
