@@ -11,6 +11,7 @@ Key safeguards:
 
 from __future__ import annotations
 
+import argparse
 import hashlib
 import json
 from pathlib import Path
@@ -232,11 +233,42 @@ def run_eda_and_split(raw_dir: Path, output_dir: Path) -> dict:
     return summary
 
 
-if __name__ == "__main__":
-    kaggle_raw = Path("/kaggle/input/aptos2019-blindness-detection")
-    local_raw = Path("ai_model/dataset/raw/aptos2019")
-    raw_dir = kaggle_raw if kaggle_raw.exists() else local_raw
+def detect_aptos_raw_dir(explicit_dir: Path | None = None) -> Path:
+    """Locate APTOS 2019 dataset across local or Kaggle mount paths."""
+    if explicit_dir is not None:
+        return explicit_dir
 
-    out_dir = Path("/kaggle/working/splits") if kaggle_raw.exists() else Path("ai_model/dataset/splits")
+    candidates = [
+        Path("/kaggle/input/aptos2019-blindness-detection"),
+        Path("/kaggle/input/competitions/aptos2019-blindness-detection"),
+    ]
+    for candidate in candidates:
+        if (candidate / "train.csv").exists():
+            return candidate
+
+    kaggle_input = Path("/kaggle/input")
+    if kaggle_input.exists():
+        for csv_match in kaggle_input.rglob("train.csv"):
+            if (csv_match.parent / "train_images").exists():
+                return csv_match.parent
+
+    return Path("ai_model/dataset/raw/aptos2019")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description="Run EDA and leakage-free splits for APTOS 2019.")
+    parser.add_argument("--raw-dir", type=Path, default=None)
+    parser.add_argument("--output-dir", type=Path, default=None)
+    args = parser.parse_args()
+
+    raw_dir = detect_aptos_raw_dir(args.raw_dir)
+    if args.output_dir is not None:
+        out_dir = args.output_dir
+    elif Path("/kaggle/working").exists():
+        out_dir = Path("/kaggle/working/splits")
+    else:
+        out_dir = Path("ai_model/dataset/splits")
+
+    print(f"Using raw_dir={raw_dir}, output_dir={out_dir}")
     result = run_eda_and_split(raw_dir=raw_dir, output_dir=out_dir)
     print(json.dumps(result, indent=2))
